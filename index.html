@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IFA Awareness Quiz</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f8ff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            padding: 1rem;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #intro-screen input {
+            margin: 0.5rem 0;
+            padding: 0.5rem;
+            width: 80%;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        #intro-screen button, #controls button {
+            padding: 0.75rem 1.5rem;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 1rem;
+        }
+
+        .btn-grid {
+            display: grid;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            width: 100%;
+        }
+
+        .btn:hover:not(.correct):not(.wrong) {
+            background-color: #0056b3;
+        }
+
+        .btn.correct {
+            background-color: #28a745;
+        }
+
+        .btn.wrong {
+            background-color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="intro-screen">
+            <h1>Welcome to the IFA Quiz!</h1>
+            <p>Answer 10 questions to test your knowledge about Iron and Folic Acid.</p>
+            <form id="user-info-form">
+                <label for="playerName">Name:</label>
+                <input type="text" id="playerName" required>
+                <label for="playerAge">Age:</label>
+                <input type="number" id="playerAge" required>
+                <button type="submit">Start Quiz</button>
+            </form>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <h2 id="question-text"></h2>
+            <div id="answer-buttons" class="btn-grid"></div>
+            <div id="controls">
+                <button id="next-btn" class="hidden">Next</button>
+            </div>
+        </div>
+
+        <div id="results-screen" class="hidden">
+            <h2 id="results-message"></h2>
+            <p>Your Score: <span id="score">0</span> / 10</p>
+            <p>Final Comments: <span id="final-comments"></span></p>
+        </div>
+    </div>
+
+    <script>
+        const introScreen = document.getElementById('intro-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const userInfoForm = document.getElementById('user-info-form');
+
+        const questionText = document.getElementById('question-text');
+        const answerButtons = document.getElementById('answer-buttons');
+        const nextButton = document.getElementById('next-btn');
+
+        const scoreSpan = document.getElementById('score');
+        const resultsMessage = document.getElementById('results-message');
+        const finalComments = document.getElementById('final-comments');
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let playerName = '';
+        let playerAge = 0;
+
+        // Your quiz questions
+        const questions = [
+            {
+                question: "What does iron help our body make?",
+                answers: [
+                    { text: "Strong bones", correct: false },
+                    { text: "Red blood cells", correct: true },
+                    { text: "Sharp eyes", correct: false },
+                    { text: "Curly hair", correct: false }
+                ]
+            },
+            {
+                question: "Which of these foods is rich in iron?",
+                answers: [
+                    { text: "Chocolate", correct: false },
+                    { text: "Spinach", correct: true },
+                    { text: "Ice cream", correct: false },
+                    { text: "Potato chips", correct: false }
+                ]
+            },
+            {
+                question: "Folic acid is important for...",
+                answers: [
+                    { text: "Giving you energy", correct: false },
+                    { text: "Helping you grow and develop", correct: true },
+                    { text: "Making your skin soft", correct: false },
+                    { text: "Improving your singing", correct: false }
+                ]
+            },
+            {
+                question: "Which fruit is a good source of iron?",
+                answers: [
+                    { text: "Apple", correct: false },
+                    { text: "Banana", correct: false },
+                    { text: "Pomegranate", correct: true },
+                    { text: "Grapes", correct: false }
+                ]
+            },
+            {
+                question: "What is another name for folic acid?",
+                answers: [
+                    { text: "Vitamin D", correct: false },
+                    { text: "Vitamin B9", correct: true },
+                    { text: "Vitamin C", correct: false },
+                    { text: "Vitamin K", correct: false }
+                ]
+            },
+            {
+                question: "What might happen if you don't get enough iron?",
+                answers: [
+                    { text: "You feel tired and weak", correct: true },
+                    { text: "You get a cough", correct: false },
+                    { text: "You get a sunburn", correct: false },
+                    { text: "You become very tall", correct: false }
+                ]
+            },
+            {
+                question: "What can you eat with iron-rich foods to help your body absorb the iron?",
+                answers: [
+                    { text: "Soda", correct: false },
+                    { text: "Milk", correct: false },
+                    { text: "Foods with Vitamin C", correct: true },
+                    { text: "Salty foods", correct: false }
+                ]
+            },
+            {
+                question: "Who should take IFA supplements if a doctor recommends it?",
+                answers: [
+                    { text: "Only adults", correct: false },
+                    { text: "Only old people", correct: false },
+                    { text: "Anyone who needs it", correct: true },
+                    { text: "Only babies", correct: false }
+                ]
+            },
+            {
+                question: "IFA stands for Iron and...",
+                answers: [
+                    { text: "Fiber", correct: false },
+                    { text: "Folic Acid", correct: true },
+                    { text: "Fat", correct: false },
+                    { text: "Fluid", correct: false }
+                ]
+            },
+            {
+                question: "Which food is fortified with folic acid?",
+                answers: [
+                    { text: "Plain yogurt", correct: false },
+                    { text: "White rice", correct: false },
+                    { text: "Fortified cereals", correct: true },
+                    { text: "Fresh fruit", correct: false }
+                ]
+            }
+        ];
+
+        // Event listener for the initial form submission
+        userInfoForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            playerName = document.getElementById('playerName').value;
+            playerAge = document.getElementById('playerAge').value;
+            introScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            startQuiz();
+        });
+
+        // Function to start the quiz
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            showQuestion();
+        }
+
+        // Function to display a question
+        function showQuestion() {
+            resetState();
+            let currentQuestion = questions[currentQuestionIndex];
+            questionText.innerText = `Question ${currentQuestionIndex + 1}: ${currentQuestion.question}`;
+
+            currentQuestion.answers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                button.classList.add('btn');
+                if (answer.correct) {
+                    button.dataset.correct = answer.correct;
+                }
+                button.addEventListener('click', selectAnswer);
+                answerButtons.appendChild(button);
+            });
+        }
+
+        // Function to reset the state before a new question
+        function resetState() {
+            nextButton.classList.add('hidden');
+            while (answerButtons.firstChild) {
+                answerButtons.removeChild(answerButtons.firstChild);
+            }
+        }
+
+        // Function to handle a selected answer
+        function selectAnswer(e) {
+            const selectedButton = e.target;
+            const isCorrect = selectedButton.dataset.correct === "true";
+
+            if (isCorrect) {
+                score++;
+                selectedButton.classList.add('correct');
+            } else {
+                selectedButton.classList.add('wrong');
+            }
+
+            // Disable all buttons after an answer is selected
+            Array.from(answerButtons.children).forEach(button => {
+                button.disabled = true;
+                if (button.dataset.correct === "true") {
+                    button.classList.add('correct');
+                }
+            });
+
+            nextButton.classList.remove('hidden');
+        }
+
+        // Event listener for the "Next" button
+        nextButton.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        });
+
+        // Function to show the final results
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+
+            scoreSpan.innerText = score;
+            let message = `Great job, ${playerName}! You scored ${score} out of 10.`;
+            
+            let comments = "";
+            if (score >= 8) {
+                comments = "You're an IFA expert! Keep up the good work and share your knowledge with friends.";
+            } else if (score >= 5) {
+                comments = "You have a good start! Keep learning about healthy foods to get even stronger.";
+            } else {
+                comments = "That's okay! It's a great opportunity to learn more about how to eat healthy. Iron and folic acid are super important for growing kids like you.";
+            }
+
+            resultsMessage.innerText = message;
+            finalComments.innerText = comments;
+        }
+    </script>
+</body>
+</html>
